@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">SWIFT</string>
+    <string name="home_title">Where to?</string>
+    <string name="pickup_hint">Pickup location</string>
+    <string name="drop_hint">Drop location</string>
+    <string name="book_ride">Book ride</string>
+    <string name="ride_confirmed">Ride confirmed</string>
+    <string name="pickup_label">Pickup: %1$s</string>
+    <string name="drop_label">Drop: %1$s</string>
+    <string name="cancel_ride">Cancel ride</string>
+</resources>

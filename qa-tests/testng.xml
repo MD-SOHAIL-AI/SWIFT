@@ -1,0 +1,13 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="SWIFT QA">
+    <test name="Android app (Appium)">
+        <classes>
+            <class name="com.mdsohail.ridebooking.qa.mobile.BookRideTest" />
+        </classes>
+    </test>
+    <test name="Web (Selenium)">
+        <classes>
+            <class name="com.mdsohail.ridebooking.qa.web.WebSmokeTest" />
+        </classes>
+    </test>
+</suite>
