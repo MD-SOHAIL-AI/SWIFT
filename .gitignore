@@ -17,3 +17,5 @@ google-services.json
 # QA test module build output
 /qa-tests/target/
 /qa-tests/test-output/
+__pycache__/
+*.pyc

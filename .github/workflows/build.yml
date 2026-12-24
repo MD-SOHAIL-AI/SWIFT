@@ -34,3 +34,25 @@ jobs:
         with:
           name: swift-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Start the ride API
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          nohup uvicorn main:app --port 8000 > ../api.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8000/health && break; sleep 1; done
+
+      - name: Run Postman collection with Newman
+        run: |
+          npm install -g newman@6
+          newman run postman/SWIFT.postman_collection.json -e postman/SWIFT.postman_environment.json

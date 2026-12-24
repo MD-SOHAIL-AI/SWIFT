@@ -39,6 +39,8 @@ Element IDs (use `By.id("com.mdsohail.ridebooking:id/<id>")`):
 
 Unit tests for the validation rules are in `app/src/test` (`./gradlew test`).
 
+GitHub Actions runs the APK build, unit tests, QA suite compile and the Newman API run on every push.
+
 ## Firebase
 
 The app saves each booked ride to a Firestore collection called `rides`. Your Firebase config isn't in the repo, so set it up once:
@@ -63,6 +65,21 @@ Run them:
 1. Build the app: `./gradlew assembleDebug` (or Build > Build APK in Android Studio).
 2. Start an emulator, then the Appium server: `npm i -g appium`, `appium driver install uiautomator2`, `appium`.
 3. In `qa-tests/`: `mvn test`. Override any setting with `-D`, for example `mvn test -Ddevice.name=emulator-5556 -Dheadless=false`.
+
+## Ride API and Postman (`backend/`, `postman/`)
+
+A small FastAPI service with the same booking rules as the app: `POST /rides`, `GET /rides`, `GET /rides/{id}`, `DELETE /rides/{id}` (cancel). Data lives in memory.
+
+1. `cd backend && pip install -r requirements.txt && uvicorn main:app --reload --port 8000` (docs at `http://127.0.0.1:8000/docs`)
+2. Import `postman/SWIFT.postman_collection.json` and `postman/SWIFT.postman_environment.json` into Postman and run the collection, or run `newman run postman/SWIFT.postman_collection.json -e postman/SWIFT.postman_environment.json`.
+
+The collection has 14 requests and 33 JavaScript assertions: status codes, response schema, error messages and negative cases.
+
+## QA documents (`docs/`)
+
+- `test-plan.md`: scope, approach, environments, entry and exit criteria, risks
+- `test-cases.md`: UI, validation, API and regression test cases, each linked to its automated test
+- `bug-reports/`: bug template and three open practice bugs found in the app
 
 ## Versions
 

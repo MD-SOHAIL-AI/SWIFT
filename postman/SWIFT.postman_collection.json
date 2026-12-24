@@ -1,0 +1,434 @@
+{
+  "info": {
+    "name": "SWIFT Ride API",
+    "description": "API tests for the SWIFT ride API (backend/). Run in Postman or with Newman: newman run postman/SWIFT.postman_collection.json -e postman/SWIFT.postman_environment.json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "rideId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "API is up",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status field is ok', () => pm.expect(pm.response.json().status).to.eql('ok'));",
+                  "pm.test('Responds in under 1 second', () => pm.expect(pm.response.responseTime).to.be.below(1000));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Book ride (positive)",
+      "item": [
+        {
+          "name": "API-01 Book a ride",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/rides",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickup\": \"Gandhipuram\",\n  \"drop\": \"Coimbatore Airport\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const rideSchema = {",
+                  "  type: 'object',",
+                  "  required: ['id', 'pickup', 'drop', 'status', 'createdAt'],",
+                  "  properties: {",
+                  "    id: { type: 'integer' },",
+                  "    pickup: { type: 'string' },",
+                  "    drop: { type: 'string' },",
+                  "    status: { type: 'string', enum: ['CONFIRMED', 'CANCELLED'] },",
+                  "    createdAt: { type: 'string' }",
+                  "  }",
+                  "};",
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Body matches the ride schema', () => pm.response.to.have.jsonSchema(rideSchema));",
+                  "const ride = pm.response.json();",
+                  "pm.test('Pickup and drop are saved as sent', () => {",
+                  "  pm.expect(ride.pickup).to.eql('Gandhipuram');",
+                  "  pm.expect(ride.drop).to.eql('Coimbatore Airport');",
+                  "});",
+                  "pm.test('New ride is CONFIRMED', () => pm.expect(ride.status).to.eql('CONFIRMED'));",
+                  "pm.collectionVariables.set('rideId', ride.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-02 Get the booked ride",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rides/{{rideId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const rideSchema = {",
+                  "  type: 'object',",
+                  "  required: ['id', 'pickup', 'drop', 'status', 'createdAt'],",
+                  "  properties: {",
+                  "    id: { type: 'integer' },",
+                  "    pickup: { type: 'string' },",
+                  "    drop: { type: 'string' },",
+                  "    status: { type: 'string', enum: ['CONFIRMED', 'CANCELLED'] },",
+                  "    createdAt: { type: 'string' }",
+                  "  }",
+                  "};",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body matches the ride schema', () => pm.response.to.have.jsonSchema(rideSchema));",
+                  "pm.test('Same ride comes back', () => {",
+                  "  pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('rideId')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-03 List rides includes it",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rides"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body is an array', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                  "pm.test('Booked ride is in the list', () => {",
+                  "  const id = Number(pm.collectionVariables.get('rideId'));",
+                  "  pm.expect(pm.response.json().map(r => r.id)).to.include(id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-04 Spaces around locations are trimmed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/rides",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickup\": \"  Town Hall  \",\n  \"drop\": \" RS Puram \"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Pickup and drop are trimmed', () => {",
+                  "  pm.expect(pm.response.json().pickup).to.eql('Town Hall');",
+                  "  pm.expect(pm.response.json().drop).to.eql('RS Puram');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Book ride (negative)",
+      "item": [
+        {
+          "name": "API-05 Empty pickup is rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/rides",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickup\": \"\",\n  \"drop\": \"Coimbatore Airport\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error message is correct', () => {",
+                  "  pm.expect(pm.response.json().detail).to.eql(\"Enter a pickup location\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-06 Empty drop is rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/rides",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickup\": \"Gandhipuram\",\n  \"drop\": \"   \"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error message is correct', () => {",
+                  "  pm.expect(pm.response.json().detail).to.eql(\"Enter a drop location\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-07 Same pickup and drop is rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/rides",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickup\": \"Airport\",\n  \"drop\": \"airport\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error message is correct', () => {",
+                  "  pm.expect(pm.response.json().detail).to.eql(\"Pickup and drop can't be the same\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-08 Location over 100 characters is rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/rides",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickup\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"drop\": \"Coimbatore Airport\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error message is correct', () => {",
+                  "  pm.expect(pm.response.json().detail).to.eql(\"Locations must be 100 characters or fewer\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-09 Missing fields are rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/rides",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Error message is correct', () => {",
+                  "  pm.expect(pm.response.json().detail).to.eql(\"Enter a pickup location\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-10 Unknown ride returns 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rides/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error message is correct', () => {",
+                  "  pm.expect(pm.response.json().detail).to.eql(\"Ride not found\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cancel ride",
+      "item": [
+        {
+          "name": "API-11 Cancel the booked ride",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/rides/{{rideId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Ride is now CANCELLED', () => pm.expect(pm.response.json().status).to.eql('CANCELLED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-12 Cancelling twice returns 409",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/rides/{{rideId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Error message is correct', () => {",
+                  "  pm.expect(pm.response.json().detail).to.eql(\"Ride is already cancelled\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-13 Cancel unknown ride returns 404",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/rides/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Error message is correct', () => {",
+                  "  pm.expect(pm.response.json().detail).to.eql(\"Ride not found\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
